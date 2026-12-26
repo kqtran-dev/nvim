@@ -1,5 +1,6 @@
 return {
   "nvim-lualine/lualine.nvim",
+  event = "VeryLazy",
   dependencies = { "nvim-tree/nvim-web-devicons" },
   config = function()
     require("lualine").setup({
@@ -20,17 +21,7 @@ return {
             },
           },
         },
-        lualine_c = {
-          function()
-            local harpoon = require("harpoon")
-            local list = harpoon:list()
-            local names = {}
-            for i, item in ipairs(list.items) do
-              table.insert(names, string.format("%d:%s", i, vim.fn.fnamemodify(item.value, ":t")))
-            end
-            return table.concat(names, " ")
-          end,
-        },
+        lualine_c = { "filename" },
       },
       inactive_sections = {
         lualine_a = {},

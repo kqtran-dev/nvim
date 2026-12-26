@@ -1,11 +1,8 @@
-local utils = require("core.utils")
-
 -----------------------------------------------------------
 -- General
 -----------------------------------------------------------
 g.skip_defaults_vim = 1
 opt.langmenu = "en_US"
-opt.nu = true
 -- opt.autochdir = true
 opt.autochdir = false -- disabling for harpoon /  telescope
 
@@ -21,7 +18,7 @@ opt.swapfile = false
 opt.backup = false
 
 -- autocomplete
-opt.completeopt=noinsert,menuone,noselect
+opt.completeopt = "menuone,noinsert,noselect"
 opt.lazyredraw = true       -- Faster scrolling
 
 -----------------------------------------------------------
@@ -32,7 +29,6 @@ opt.wrap = false
 opt.expandtab = true
 opt.tabstop = 4
 opt.shiftwidth = 4
-opt.smartindent = true
 
 -- block mode changes
 opt.virtualedit = "block"
@@ -61,37 +57,16 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- Fold expression function
+-- Fold expression function: folds by indentation
 function _G.GetPotionFold(lnum)
-  local line = vim.fn.getline(lnum)
-  if line:match("^%s*$") then
-    return "-1"
-  end
+  local this_indent = vim.fn.indent(lnum)
+  local next_line = vim.fn.nextnonblank(lnum)
+  if next_line ~= lnum then return "-1" end -- blank line
 
-  local function indentLevel(n)
-    return vim.fn.indent(n) / vim.o.shiftwidth
-  end
-
-  local function nextNonBlankLine(n)
-    local numlines = vim.fn.line("$")
-    for i = n + 1, numlines do
-      if vim.fn.getline(i):match("%S") then
-        return i
-      end
-    end
-    return -2
-  end
-
-  local this_indent = indentLevel(lnum)
-  local next_indent = indentLevel(nextNonBlankLine(lnum))
-
-  if next_indent == this_indent then
-    return tostring(this_indent)
-  elseif next_indent < this_indent then
-    return tostring(this_indent)
-  elseif next_indent > this_indent then
-    return ">" .. next_indent
-  end
+  local sw = vim.fn.shiftwidth()
+  local this_level = math.floor(this_indent / sw)
+  local next_level = math.floor(vim.fn.indent(vim.fn.nextnonblank(lnum + 1)) / sw)
+  return next_level > this_level and (">" .. next_level) or tostring(this_level)
 end
 
 -- Fold text display function
@@ -133,16 +108,14 @@ opt.termguicolors = true    -- Enable 24-bit RGB colors
 opt.laststatus=3            -- Set global statusline
 opt.signcolumn = "yes"
 
-api.nvim_set_hl(0, "LineNrAbove", { 
-  fg = "#1e66f5",
-  
-  bold = true })
-api.nvim_set_hl(0, "LineNr", { 
-  -- fg = "white",
-  bold = true })
-api.nvim_set_hl(0, "LineNrBelow", { 
-  fg = "#d20f39",
-  bold = true })
+-- Colorschemes reset highlights, so reapply after each change
+local function line_number_colors()
+  api.nvim_set_hl(0, "LineNrAbove", { fg = "#1e66f5", bold = true })
+  api.nvim_set_hl(0, "LineNr", { bold = true })
+  api.nvim_set_hl(0, "LineNrBelow", { fg = "#d20f39", bold = true })
+end
+line_number_colors()
+autocmd("ColorScheme", { callback = line_number_colors })
 
 
 
@@ -157,20 +130,28 @@ else
   opt.undodir = os.getenv("HOME") .. "/.cache/vim/undodir"
 end
 
--- WSL
-if vim.fn.has('wsl') == 1 then
-    g.clipboard = {
-        name = 'WslClipboard',
-        copy = {
-            ['+'] = 'clip.exe',
-            ['*'] = 'clip.exe',
-        },
-        paste = {
-            ['+'] = 'powershell.exe -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
-            ['*'] = 'powershell.exe -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
-        },
+-- WSL: win32yank round-trips Unicode and is much faster to paste from than
+-- powershell.exe. Neovim for Windows ships it; see the README for the symlink.
+-- Deferred because searching the Windows PATH from WSL is slow.
+if g.IS_WSL then
+  autocmd("User", {
+    pattern = "VeryLazy",
+    once = true,
+    callback = function()
+      local copy = "clip.exe"
+      local paste = 'powershell.exe -NoProfile -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))'
+      if vim.fn.executable("win32yank.exe") == 1 then
+        copy = "win32yank.exe -i --crlf"
+        paste = "win32yank.exe -o --lf"
+      end
+      g.clipboard = {
+        name = "WslClipboard",
+        copy = { ["+"] = copy, ["*"] = copy },
+        paste = { ["+"] = paste, ["*"] = paste },
         cache_enabled = 0,
-    }
+      }
+    end,
+  })
 end
 
 opt.undofile = true

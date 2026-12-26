@@ -1,3 +1,4 @@
 return {
-    'google/vim-searchindex'
+    'google/vim-searchindex',
+    event = 'VeryLazy',
 }

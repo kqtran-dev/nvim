@@ -1,5 +1,6 @@
 return {
     "brenoprata10/nvim-highlight-colors",
+    event = "User FilePost",
     config = function()
         require("nvim-highlight-colors").setup({
             ---Render style
@@ -56,5 +57,6 @@ return {
             -- Exclude buffer from highlighting e.g. 'exclude_buffer = function(bufnr) return vim.fn.getfsize(vim.api.nvim_buf_get_name(bufnr)) > 1000000 end'
             exclude_buffer = function(bufnr) end,
         })
+        require("nvim-highlight-colors").turnOn() -- the first file is already open
     end,
 }

@@ -1,5 +1,5 @@
 return { 
   "mbbill/undotree",
-  event = "VeryLazy",
-  vim.keymap.set("n", "<leader>u", vim.cmd.UndotreeToggle)
+  cmd = "UndotreeToggle",
+  keys = { { "<leader>u", "<cmd>UndotreeToggle<cr>", desc = "Undo tree" } },
 }

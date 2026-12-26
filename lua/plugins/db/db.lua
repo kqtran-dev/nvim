@@ -1,7 +1,7 @@
 -- lua/plugins/dadbod.lua
 return {
   -- Core DB driver
-  { "tpope/vim-dadbod", lazy = true }, -- :contentReference[oaicite:3]{index=3}
+  { "tpope/vim-dadbod", lazy = true },
 
   -- UI (tree, saved queries, result buffers, etc.)
   {
@@ -22,30 +22,18 @@ return {
     },
   },
 
-  -- Autocomplete source (tables/columns cached) :contentReference[oaicite:4]{index=4}
+  -- Autocomplete source (tables/columns cached)
   { "kristijanhusak/vim-dadbod-completion", ft = { "sql", "mysql", "plsql" } },
 
-  -- Explorer (fuzzy pick objects/actions; we add MSSQL adapter below) :contentReference[oaicite:5]{index=5}
+  -- Explorer (fuzzy pick objects/actions; we add MSSQL adapter below)
   {
     "tkopets/dadbod-explorer.nvim",
-    dependencies = {
-      "tpope/vim-dadbod",
-      -- gives a nice fuzzy UI for selecting objects/actions
-      "nvim-telescope/telescope-ui-select.nvim",
-    },
+    dependencies = { "tpope/vim-dadbod" }, -- pickers use vim.ui.select, i.e. Snacks
     cmd = { "DadbodExplorer" },
     config = function()
-      -- telescope-ui-select setup (safe even if already configured elsewhere)
-      pcall(function()
-        require("telescope").setup({
-          extensions = { ["ui-select"] = { require("telescope.themes").get_dropdown({}) } },
-        })
-        require("telescope").load_extension("ui-select")
-      end)
-
       local de = require("dadbod-explorer")
       de.setup({
-        -- these mappings are from the plugin README :contentReference[oaicite:6]{index=6}
+        -- these mappings are from the plugin README
         mappings = {
           n = {
             ["<leader>de"] = "explore",
@@ -60,29 +48,13 @@ return {
       })
 
       -- Register MSSQL adapter + extra “SSMS-ish” actions for both mysql/mssql
-      require("dadbod_mssql_adapter").register()
-      require("dadbod_explorer_extras").register()
+      require("db_mssql_adapter").register()
+      require("db_explorer_extras").register()
     end,
     keys = {
       { "<leader>de", function() require("dadbod-explorer").explore() end, desc = "DB: Explorer (fuzzy)" },
       { "<leader>do", function() require("dadbod-explorer").action("list_objects")() end, desc = "DB: List objects (fuzzy)" },
       { "<leader>dy", function() require("dadbod-explorer").action("yank_columns")() end, desc = "DB: Yank columns" },
     },
-  },
-
-  -- nvim-cmp hookup (only needed if you use nvim-cmp)
-  {
-    "hrsh7th/nvim-cmp",
-    optional = true,
-    dependencies = { "kristijanhusak/vim-dadbod-completion" },
-    opts = function(_, opts)
-      opts = opts or {}
-      opts.sources = opts.sources or {}
-
-      -- Add dadbod completion source (kept low priority vs LSP for code buffers)
-      table.insert(opts.sources, { name = "vim-dadbod-completion" })
-
-      return opts
-    end,
   },
 }

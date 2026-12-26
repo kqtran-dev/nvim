@@ -1,4 +1,3 @@
--- ~/.config/nvim/lua/rust_run.lua
 -- Quick Rust runner, REPL, and Cargo workflow for Neovim.
 --
 --   Run / REPL
@@ -8,10 +7,10 @@
 --   <leader>rk  (normal)  restart the REPL (clears all variables)
 --
 --   Cargo (inside a Cargo project)
---   <leader>rb  cargo build   -> errors/warnings in the quickfix list
---   <leader>rc  cargo clippy  -> lints + errors in the quickfix list (use this most)
---   <leader>rt  cargo test    -> output in the bottom split
---   <leader>rf  cargo fmt     -> formats the project and reloads open buffers
+--   <leader>cb  cargo build   -> errors/warnings in the quickfix list
+--   <leader>cc  cargo clippy  -> lints + errors in the quickfix list (use this most)
+--   <leader>ct  cargo test    -> output in the bottom split
+--   <leader>cf  cargo fmt     -> formats the project and reloads open buffers
 --
 --   Quickfix: ]q / [q (or :cnext / :cprev) jump between problems, :cclose closes it.
 --
@@ -219,8 +218,7 @@ function M.test()
   local root = cargo_root()
   if not root then return end
   vim.cmd("silent wall")
-  run_in_term("cargo test", root)
-    -- --nocapture shows println!/dbg! output from inside tests
+  -- --nocapture shows println!/dbg! output from inside tests
   run_in_term("cargo test" .. bin_flag(root) .. " -- --nocapture", root)
 end
 
@@ -241,24 +239,19 @@ end
 ---------------------------------------------------------------------------
 -- Keymaps (only in Rust buffers)
 ---------------------------------------------------------------------------
-function M.setup()
-  -- Lets :checktime reload formatted files without a prompt
-  vim.o.autoread = true
-
-  vim.api.nvim_create_autocmd("FileType", {
-    pattern = "rust",
-    callback = function(ev)
-      local function o(desc) return { buffer = ev.buf, desc = desc } end
-      vim.keymap.set("n", "<leader>rr", M.run_file, o("Rust: run file"))
-      vim.keymap.set("x", "<leader>rs", M.send_selection, o("Rust: send selection to REPL"))
-      vim.keymap.set("n", "<leader>rs", M.send_line, o("Rust: send line to REPL"))
-      vim.keymap.set("n", "<leader>rk", M.restart_repl, o("Rust: restart REPL"))
-      vim.keymap.set("n", "<leader>cb", M.build, o("Rust: cargo build"))
-      vim.keymap.set("n", "<leader>cc", M.clippy, o("Rust: cargo clippy"))
-      vim.keymap.set("n", "<leader>ct", M.test, o("Rust: cargo test"))
-      vim.keymap.set("n", "<leader>cf", M.fmt, o("Rust: cargo fmt"))
-    end,
-  })
+-- Called from ftplugin/rust.lua
+function M.attach(buf)
+  local function map(mode, lhs, rhs, desc)
+    vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = "Rust: " .. desc })
+  end
+  map("n", "<leader>rr", M.run_file, "run file")
+  map("x", "<leader>rs", M.send_selection, "send selection to REPL")
+  map("n", "<leader>rs", M.send_line, "send line to REPL")
+  map("n", "<leader>rk", M.restart_repl, "restart REPL")
+  map("n", "<leader>cb", M.build, "cargo build")
+  map("n", "<leader>cc", M.clippy, "cargo clippy")
+  map("n", "<leader>ct", M.test, "cargo test")
+  map("n", "<leader>cf", M.fmt, "cargo fmt")
 end
 
 return M

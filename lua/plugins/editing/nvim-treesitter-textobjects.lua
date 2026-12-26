@@ -1,44 +1,11 @@
 return {
   {
-    "nvim-treesitter/nvim-treesitter",
-    branch = "main",
-    build = ":TSUpdate",
-    event = { "BufReadPost", "BufNewFile" },
-    config = function()
-      require("nvim-treesitter").install({
-        "lua",
-        "bash",
-        "powershell",
-        "python",
-        "regex",
-        "vim",
-        "vimdoc",
-      })
-
-      vim.api.nvim_create_autocmd("FileType", {
-        pattern = {
-          "lua",
-          "bash",
-          "sh",
-          "ps1",
-          "python",
-          "vim",
-          "vimdoc",
-        },
-        callback = function()
-          vim.treesitter.start()
-        end,
-      })
-    end,
-  },
-
-  {
     "nvim-treesitter/nvim-treesitter-textobjects",
     branch = "main",
     dependencies = {
       "nvim-treesitter/nvim-treesitter",
     },
-    event = { "BufReadPost", "BufNewFile" },
+    event = "User FilePost",
     config = function()
       require("nvim-treesitter-textobjects").setup({
         select = {

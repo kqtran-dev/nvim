@@ -2,7 +2,7 @@ return {
   {
     "mfussenegger/nvim-lint",
     enabled = true,
-    event = "VeryLazy",
+    event = "User FilePost",
     config = function()
       local lint = require("lint")
 
